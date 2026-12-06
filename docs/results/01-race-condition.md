@@ -7,7 +7,7 @@
 - **Endpoint:** `/naive/user1` and `/naive/user2`
 - **Application URL:** `http://localhost:8081`
 - **Redis keys:** `naive:user1`, `naive:user2` (deleted before each run)
-- **Script:** `scripts/concurrency-test.ps1`
+- **Scripts:** `scripts/concurrency-test.ps1`, `scripts/run-test.ps1`
 
 ## Results
 
@@ -16,7 +16,9 @@
 | 1 | /naive/user1 | 47 | 3 | 5 |
 | 2 | /naive/user1 | 20 | 30 | 5 |
 | 3 | /naive/user2 | 38 | 12 | 5 |
-
+| 4 | /naive/user1 | 31 | 19 | 5 |
+| 5 | /naive/user1 | 46 | 4 | 5 |
+| 6 | /naive/user1 | 15 | 35 | 5 |
 
 Final Redis value after run 1: `5`, even though 47 requests were allowed.
 
