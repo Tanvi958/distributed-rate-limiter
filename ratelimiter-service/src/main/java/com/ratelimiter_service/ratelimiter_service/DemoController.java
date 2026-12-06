@@ -1,20 +1,32 @@
 package com.ratelimiter_service.ratelimiter_service;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class DemoController {
 
     private final NaiveRateLimiter naiveLimiter;
+    private final LuaFixedWindowLimiter luaLimiter;
 
-    public DemoController(NaiveRateLimiter naiveLimiter) {
+    public DemoController(NaiveRateLimiter naiveLimiter, LuaFixedWindowLimiter luaLimiter) {
         this.naiveLimiter = naiveLimiter;
+        this.luaLimiter = luaLimiter;
     }
 
     @GetMapping("/naive/{clientId}")
     public ResponseEntity<String> naive(@PathVariable String clientId) {
-        boolean allowed = naiveLimiter.isAllowed(clientId, 5, 60);
+        return respond(naiveLimiter.isAllowed(clientId, 5, 60));
+    }
+
+    @GetMapping("/fixed-lua/{clientId}")
+    public ResponseEntity<String> fixedLua(@PathVariable String clientId) {
+        return respond(luaLimiter.isAllowed(clientId, 5, 60));
+    }
+
+    private ResponseEntity<String> respond(boolean allowed) {
         return allowed
                 ? ResponseEntity.ok("allowed")
                 : ResponseEntity.status(429).body("rate limited");
