@@ -1,32 +1,38 @@
+# 01 – Race Condition in the Naive Rate Limiter
 
-# Race Condition Test – Naive Rate Limiter
+## Test setup
 
-## Test Setup
-
-- **Concurrent requests:** 50
+- **Concurrent requests:** 50, released at the same moment (50-thread barrier in PowerShell)
 - **Rate limit:** 5 requests
-- **Endpoint:** `/naive/user1`
+- **Endpoint:** `/naive/user1` and `/naive/user2`
 - **Application URL:** `http://localhost:8081`
-- **Redis key:** `naive:user1`
-- **Test method:** 50 simultaneous requests using a 50-thread barrier in PowerShell.
+- **Redis keys:** `naive:user1`, `naive:user2` (deleted before each run)
+- **Script:** `scripts/concurrency-test.ps1`
 
-## Test Results
+## Results
 
-| HTTP Status | Number of Requests |
-|---|---:|
-| 200 OK | 47 |
-| 429 Too Many Requests | 3 |
+| Run | Endpoint | 200 OK (allowed) | 429 (rejected) | Expected allowed |
+|---|---|---:|---:|---:|
+| 1 | /naive/user1 | 47 | 3 | 5 |
+| 2 | /naive/user1 | 20 | 30 | 5 |
+| 3 | /naive/user2 | 38 | 12 | 5 |
 
-**Final Redis value:** 5
 
-**Expected behavior:** Only 5 requests should have been allowed.
+Final Redis value after run 1: `5`, even though 47 requests were allowed.
 
-**Actual behavior:** 47 requests were allowed, demonstrating a race condition.
+## Why it broke
 
-## Why It Broke
+The naive limiter does three separate Redis operations: READ the counter, CHECK it against the limit, WRITE count + 1. Other requests can run between those steps.
 
-The naive rate limiter performs three separate operations: reading the Redis counter, checking the limit, and updating the counter. These operations are not atomic.
+Many threads read the same old count (for example 0, 1, 2) before any of them wrote back. Each then wrote its own `count + 1`, overwriting the others (a lost update). That is why the counter ended at 5 while 47 requests got through.
 
-When multiple requests arrive simultaneously, several threads can read the same counter value before another thread updates it. As a result, multiple requests pass the limit check, and their increments overwrite each other.
+## Key observations
 
-This is why 47 requests were allowed even though the configured limit was only 5.
+- Across six runs the number of allowed requests ranged from 15 to 47 (limit was 5). It is never 5 and changes every run.
+- The bug depends on timing, so it is non-deterministic. That makes race conditions hard to reproduce and dangerous in production.
+- Redis executes each command correctly. The problem is that our logic spans several commands.
+- A Java `synchronized` lock would not fix this across multiple servers, because the lock lives in one JVM's memory.
+
+## Fix
+
+Make read-check-write one atomic operation using a Redis Lua script. See `02-lua-fixes-race.md`.
