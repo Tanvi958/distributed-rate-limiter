@@ -10,10 +10,14 @@ public class DemoController {
 
     private final NaiveRateLimiter naiveLimiter;
     private final LuaFixedWindowLimiter luaLimiter;
+    private final TokenBucketLimiter tokenBucketLimiter;
 
-    public DemoController(NaiveRateLimiter naiveLimiter, LuaFixedWindowLimiter luaLimiter) {
+    public DemoController(NaiveRateLimiter naiveLimiter,
+                          LuaFixedWindowLimiter luaLimiter,
+                          TokenBucketLimiter tokenBucketLimiter) {
         this.naiveLimiter = naiveLimiter;
         this.luaLimiter = luaLimiter;
+        this.tokenBucketLimiter = tokenBucketLimiter;
     }
 
     @GetMapping("/naive/{clientId}")
@@ -24,6 +28,11 @@ public class DemoController {
     @GetMapping("/fixed-lua/{clientId}")
     public ResponseEntity<String> fixedLua(@PathVariable String clientId) {
         return respond(luaLimiter.isAllowed(clientId, 5, 60));
+    }
+
+    @GetMapping("/token-bucket/{clientId}")
+    public ResponseEntity<String> tokenBucket(@PathVariable String clientId) {
+        return respond(tokenBucketLimiter.isAllowed(clientId, 5, 1.0));
     }
 
     private ResponseEntity<String> respond(boolean allowed) {
