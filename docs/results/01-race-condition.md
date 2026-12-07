@@ -37,4 +37,17 @@ Many threads read the same old count (for example 0, 1, 2) before any of them wr
 
 ## Fix
 
-Make read-check-write one atomic operation using a Redis Lua script. See `02-lua-fixes-race.md`.
+Make read-check-write one atomic operation using a Redis Lua script. ../implementations/lua-fix-race.md`.
+
+
+## Re-run on Redis 7.4.11 (Docker)
+
+| Run | Endpoint | 200 OK (allowed) | 429 (rejected) | Expected allowed |
+|---|---|---:|---:|---:|
+| 7 | /naive/user1 | 50 | 0 | 5 |
+| 8 | /naive/user1 | 50 | 0 | 5 |
+| 9 | /naive/user1 | 50 | 0 | 5 |
+
+Runs 1 to 6 were made against a local Windows Redis 5.0.14; runs 7 to 9 against Docker `redis:7` (7.4.11). With the slower round trip to the Docker container, all 50 requests passed the check in every run.
+
+**Insight:** the race window is roughly one round trip between the read and the write. The higher the latency to Redis, the more requests slip through. In production, where Redis is on another machine, the naive approach is even worse.

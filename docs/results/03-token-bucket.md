@@ -27,3 +27,8 @@ Tokens are not added by a background job. On each request the script computes el
 - Allows bursts up to the capacity while enforcing the average refill rate.
 - Cheap in memory: two fields per client regardless of traffic.
 - Depends on the clock that supplies `now` (to be examined in the clock-skew phase).
+
+
+## Re-verified on Redis 7.4.11 (Docker)
+
+Burst test, three runs of 50 simultaneous requests: 5 allowed, 45 rejected in every run.

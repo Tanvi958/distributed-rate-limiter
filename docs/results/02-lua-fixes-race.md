@@ -32,3 +32,8 @@ The script uses `INCR`, which returns the new count in the same step. It sets th
 ## Lesson
 
 Redis being single-threaded makes each command safe. It does not make a sequence of commands safe. Atomicity across several steps needs a script or a transaction.
+
+
+## Re-verified on Redis 7.4.11 (Docker)
+
+Three runs of 50 simultaneous requests: 5 allowed, 45 rejected in every run.
