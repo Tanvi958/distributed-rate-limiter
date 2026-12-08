@@ -1,6 +1,10 @@
-import { DEPLOYED_BACKEND_URL } from '../config/endpoints';
+import { getApiBaseUrl } from '../api/rateLimiterApi';
 
 export function Hero() {
+  const apiBase = getApiBaseUrl();
+  const originLabel =
+    apiBase || (typeof window !== 'undefined' ? window.location.origin : '');
+
   return (
     <section id="home" className="hero">
       <div className="container hero-grid">
@@ -16,10 +20,8 @@ export function Hero() {
           </p>
           <div className="hero-meta">
             <span className="meta-item">
-              Backend target:{' '}
-              <a href={DEPLOYED_BACKEND_URL} target="_blank" rel="noreferrer">
-                {DEPLOYED_BACKEND_URL}
-              </a>
+              API Origin:{' '}
+              <code>{originLabel || 'Same-origin'}</code>
             </span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 # Distributed Rate Limiter — Frontend Dashboard
 
-React + Vite TypeScript dashboard for testing and inspecting the deployed Spring Boot + Redis rate limiter service (`https://distributed-rate-limiter-9ia9.onrender.com`).
+React + Vite TypeScript dashboard integrated directly into `ratelimiter-service` so a single Spring Boot deployment serves both the UI (`/`) and the rate-limiter REST APIs (`/v1/check/...`, `/actuator/health`, etc.) on the same origin.
 
 ## Local Development
 
@@ -10,18 +10,8 @@ npm install
 npm run dev
 ```
 
-Vite proxies `/api/*` to `https://distributed-rate-limiter-9ia9.onrender.com` (override with `VITE_DEV_PROXY_TARGET=http://localhost:8081` in `.env.local` to test against a local Docker/IDE backend).
+In development, Vite proxies backend routes (`/v1`, `/actuator`, `/fixed-lua`, `/token-bucket`, `/sliding-log`, `/sliding-counter`, `/naive`, `/safe`, `/skew`, `/redis-time`) to `VITE_DEV_PROXY_TARGET` (default `https://distributed-rate-limiter-9ia9.onrender.com`; set `VITE_DEV_PROXY_TARGET=http://localhost:8081` in `.env.local` to target a local backend).
 
-## Production Build
+## Production Build & Single-Service Deployment
 
-```bash
-cd frontend
-npm run build
-```
-
-## Deploying on Render (Static Site)
-
-The repository root includes [`render.yaml`](../render.yaml) configured as a Render Static Site (`distributed-rate-limiter-ui`) with rewrite rules:
-
-1. `/api/*` -> `https://distributed-rate-limiter-9ia9.onrender.com/*` (same-origin server-side proxy so browser requests avoid cross-origin CORS restrictions and retain `X-RateLimit-*` / `Retry-After` headers without modifying the backend).
-2. `/*` -> `/index.html` (SPA fallback).
+The multi-stage [`ratelimiter-service/Dockerfile`](../ratelimiter-service/Dockerfile) builds `frontend/dist` with Node 22, copies the output into `ratelimiter-service/src/main/resources/static/`, and packages everything into the Spring Boot executable JAR.

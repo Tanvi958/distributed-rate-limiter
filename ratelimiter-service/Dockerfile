@@ -1,9 +1,17 @@
+FROM node:22-alpine AS frontend-build
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /build
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
+COPY ratelimiter-service/.mvn .mvn
+COPY ratelimiter-service/mvnw ratelimiter-service/pom.xml ./
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
-COPY src src
+COPY ratelimiter-service/src src
+COPY --from=frontend-build /frontend/dist src/main/resources/static/
 RUN ./mvnw -q -DskipTests package
 
 FROM eclipse-temurin:21-jre

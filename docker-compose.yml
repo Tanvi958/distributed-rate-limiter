@@ -6,7 +6,9 @@ services:
     restart: unless-stopped
 
   ratelimiter:
-    build: ./ratelimiter-service
+    build:
+      context: .
+      dockerfile: ratelimiter-service/Dockerfile
     ports:
       - "8081:8081"
     environment:

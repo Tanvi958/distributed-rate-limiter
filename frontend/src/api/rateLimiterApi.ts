@@ -14,7 +14,7 @@ export function getApiBaseUrl(): string {
   if (configured && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, '');
   }
-  return '/api';
+  return '';
 }
 
 function parseOptionalInt(value: string | null): number | null {
